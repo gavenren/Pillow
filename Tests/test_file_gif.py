@@ -527,6 +527,56 @@ def test_first_frame_transparency() -> None:
         assert im.getpixel((0, 0)) == im.info["transparency"]
 
 
+@pytest.mark.parametrize("optimize", (False, True))
+def test_rgba_palette_transparency(tmp_path: Path, optimize: bool) -> None:
+    im = Image.new("P", (6, 1))
+    im.putpalette(
+        (255, 0, 0, 255, 1, 2, 3, 0, 0, 255, 0, 255, 4, 5, 6, 0, 0, 0, 255, 128), "RGBA"
+    )
+    im.putdata([0, 1, 2, 3, 4, 0])
+    expected = im.copy()
+
+    out = tmp_path / "temp.gif"
+    im.save(
+        out,
+        save_all=True,
+        append_images=[im.transpose(Image.Transpose.FLIP_LEFT_RIGHT)],
+        disposal=2,
+        optimize=optimize,
+    )
+
+    # The original image is not changed
+    assert_image_equal(im, expected)
+    assert im.getpalette("RGBA") == expected.getpalette("RGBA")
+    assert "transparency" not in im.info
+
+    red, green, blue = (255, 0, 0, 255), (0, 255, 0, 255), (0, 0, 255, 255)
+    colors = [red, None, green, None, blue, red]
+    with Image.open(out) as reread:
+        for frame_colors in (colors, colors[::-1]):
+            rgba = reread.convert("RGBA")
+            for x, color in enumerate(frame_colors):
+                pixel = rgba.getpixel((x, 0))
+                assert isinstance(pixel, tuple)
+                if color:
+                    assert pixel == color
+                else:
+                    assert pixel[3] == 0
+            if frame_colors is colors:
+                reread.seek(1)
+
+
+def test_quantize_transparency(tmp_path: Path) -> None:
+    im = Image.new("RGBA", (20, 20), "#f00")
+    im.paste((0, 0, 0, 0), (0, 0, 10, 20))
+
+    out = tmp_path / "temp.gif"
+    im.quantize(16).save(out)
+
+    with Image.open(out) as reread:
+        assert_image_equal(reread.convert("RGBA"), im)
+
+
 def test_dispose_none() -> None:
     with Image.open("Tests/images/dispose_none.gif") as img:
         assert isinstance(img, GifImagePlugin.GifImageFile)

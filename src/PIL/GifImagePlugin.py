@@ -490,6 +490,40 @@ class GifImageFile(ImageFile.SeekableImageFile):
 RAWMODE = {"1": "L", "L": "L", "P": "P"}
 
 
+def _normalize_palette_alpha(im: Image.Image) -> Image.Image:
+    """
+    If a P mode image has transparent colors in an RGBA palette, returns a copy with an
+    RGB palette, and a single transparent index instead.
+
+    :param im: Image object
+    :returns: Image object
+    """
+    if "transparency" in im.info or im.palette is None or im.palette.mode != "RGBA":
+        return im
+
+    palette = im.getpalette()
+    rgba_palette = im.getpalette("RGBA")
+    assert palette is not None
+    assert rgba_palette is not None
+    alpha = rgba_palette[3::4]
+    transparent = [
+        i
+        for i, count in enumerate(im.histogram()[: len(alpha)])
+        if count and alpha[i] == 0
+    ]
+    if not transparent:
+        return im
+
+    index = transparent[0]
+    if len(transparent) > 1:
+        im = im.point([index if i in transparent else i for i in range(256)])
+    else:
+        im = im.copy()
+    im.putpalette(palette)
+    im.info["transparency"] = index
+    return im
+
+
 def _normalize_mode(im: Image.Image) -> Image.Image:
     """
     Takes an image (or frame), returns an image in a mode that is appropriate
@@ -503,7 +537,7 @@ def _normalize_mode(im: Image.Image) -> Image.Image:
     """
     if im.mode in RAWMODE:
         im.load()
-        return im
+        return _normalize_palette_alpha(im) if im.mode == "P" else im
     if Image.getmodebase(im.mode) == "RGB":
         if im.mode not in {"RGB", "RGBA"}:
             # Of the RGB-based modes, quantization only supports RGB and RGBA

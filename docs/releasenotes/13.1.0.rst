@@ -388,3 +388,10 @@ When opening a QOI image with an sRGB colorspace, ``colorspace`` is now set to
 ``"sRGB"`` in :py:attr:`~PIL.Image.Image.info`. When saving a QOI image without
 specifying a colorspace, the colorspace of the original QOI image will now be
 preserved, instead of always being written as all channels being linear.
+
+Transparent palette colors in GIF images
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When saving a P mode image as GIF, colors in an RGBA palette with an alpha of zero are
+now transparent. Previously, they were saved as opaque. This affects RGBA images after
+:py:meth:`.Image.quantize`, and palette PNG images with multiple alpha values.
