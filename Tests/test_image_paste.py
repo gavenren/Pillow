@@ -387,6 +387,28 @@ class TestImagingPaste:
         )
 
     @pytest.mark.parametrize("mode", ["RGBA", "RGB", "L"])
+    def test_color_mask_LA(self, mode: str) -> None:
+        im = getattr(self, "gradient_" + mode).copy()
+        color = "white"
+
+        self.assert_9points_paste(
+            im,
+            color,
+            self.gradient_LA,
+            [
+                (127, 191, 254, 191),
+                (207, 239, 239, 207),
+                (254, 255, 254, 254),
+                (111, 110, 206, 207),
+                (191, 191, 190, 191),
+                (239, 238, 206, 206),
+                (127, 0, 127, 254),
+                (207, 112, 111, 206),
+                (254, 191, 127, 191),
+            ],
+        )
+
+    @pytest.mark.parametrize("mode", ["RGBA", "RGB", "L"])
     def test_color_mask_RGBA(self, mode: str) -> None:
         im = getattr(self, "gradient_" + mode).copy()
         color = "white"

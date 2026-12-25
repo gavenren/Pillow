@@ -743,7 +743,7 @@ ImagingFill2(
     } else if (imOut->type == IMAGING_TYPE_I16) {
         (void)ImagingError_ValueError("bad transparency mask");
         return -1;
-    } else if (imMask->mode == IMAGING_MODE_RGBA) {
+    } else if (imMask->mode == IMAGING_MODE_LA || imMask->mode == IMAGING_MODE_RGBA) {
         ImagingSectionEnter(&cookie);
         fill_mask_RGBA(imOut, ink, imMask, dx0, dy0, sx0, sy0, xsize, ysize, pixelsize);
         ImagingSectionLeave(&cookie);
